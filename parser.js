@@ -1,0 +1,608 @@
+const { Lexer, TokenType, Token } = require('./lexer');
+
+class Parser {
+    constructor(lexer) {
+        this.lexer = lexer;
+        this.currentToken = null;
+        this.peekToken = null;
+        this.nextToken();
+        this.nextToken();
+    }
+
+    nextToken() {
+        this.currentToken = this.peekToken;
+        this.peekToken = this.lexer.nextToken();
+    }
+
+    parseProgram() {
+        const program = [];
+        while (this.currentToken.type !== TokenType.EOF) {
+            const stmt = this.parseStatement();
+            if (stmt) {
+                program.push(stmt);
+            }
+            this.nextToken();
+        }
+        return program;
+    }
+
+    parseStatement() {
+        switch (this.currentToken.type) {
+            case TokenType.LET:
+                return this.parseLetStatement();
+            case TokenType.FUNCTION:
+                return this.parseFunctionStatement();
+            case TokenType.RETURN:
+                return this.parseReturnStatement();
+            case TokenType.IF:
+                return this.parseIfStatement();
+            case TokenType.FOR:
+                return this.parseForStatement();    
+            case TokenType.PRINT:
+                return this.parsePrintStatement();
+            default:
+                return this.parseExpressionStatement();
+        }
+    }
+
+    parseForStatement() {
+        const stmt = {
+            type: 'ForStatement',
+            token: this.currentToken,
+            init: null,
+            condition: null,
+            increment: null,
+            body: null
+        };
+    
+        if (!this.expectPeek(TokenType.LPAREN)) {
+            return null;
+        }
+    
+        this.nextToken();
+        stmt.init = this.parseStatement();
+        
+        if (!this.expectCurrent(TokenType.SEMICOLON)) {
+            return null;
+        }
+    
+        stmt.condition = this.parseExpression();
+    
+        if (!this.expectPeek(TokenType.SEMICOLON)) {
+            return null;
+        }
+    
+        this.nextToken();
+        stmt.increment = this.parseExpression();
+    
+        if (!this.expectPeek(TokenType.RPAREN)) {
+            return null;
+        }
+    
+        if (!this.expectPeek(TokenType.LBRACE)) {
+            return null;
+        }
+    
+        stmt.body = this.parseBlockStatement();
+    
+        return stmt;
+    }
+
+    parseIfStatement() {
+        const stmt = {
+            type: 'IfStatement',
+            token: this.currentToken,
+            condition: null,
+            consequence: null,
+            alternative: null
+        };
+
+        if (!this.expectPeek(TokenType.LPAREN)) {
+            return null;
+        }
+
+        this.nextToken();
+        stmt.condition = this.parseExpression();
+
+        if (!this.expectPeek(TokenType.RPAREN)) {
+            return null;
+        }
+
+        if (!this.expectPeek(TokenType.LBRACE)) {
+            return null;
+        }
+
+        stmt.consequence = this.parseBlockStatement();
+
+        if (this.peekTokenIs(TokenType.ELSE_IF)) {
+            this.nextToken();
+            stmt.alternative = this.parseIfStatement();
+        } else if (this.peekTokenIs(TokenType.ELSE)) {
+            this.nextToken();
+            if (!this.expectPeek(TokenType.LBRACE)) {
+                return null;
+            }
+            stmt.alternative = this.parseBlockStatement();
+        }
+
+        return stmt;
+    }
+
+    parseLetStatement() {
+        const stmt = {
+            type: 'LetStatement',
+            token: this.currentToken,
+            name: null,
+            value: null
+        };
+
+        if (!this.expectPeek(TokenType.IDENT)) {
+            return null;
+        }
+
+        stmt.name = {
+            type: 'Identifier',
+            token: this.currentToken,
+            value: this.currentToken.literal
+        };
+
+        if (!this.expectPeek(TokenType.ASSIGN)) {
+            return null;
+        }
+
+        this.nextToken();
+
+        stmt.value = this.parseExpression();
+
+        if (this.peekTokenIs(TokenType.SEMICOLON)) {
+            this.nextToken();
+        }
+
+        return stmt;
+    }
+
+    parseFunctionStatement() {
+        const stmt = {
+            type: 'FunctionStatement',
+            token: this.currentToken,
+            name: null,
+            parameters: [],
+            body: null
+        };
+
+        if (!this.expectPeek(TokenType.IDENT)) {
+            return null;
+        }
+
+        stmt.name = {
+            type: 'Identifier',
+            token: this.currentToken,
+            value: this.currentToken.literal
+        };
+
+        if (!this.expectPeek(TokenType.LPAREN)) {
+            return null;
+        }
+
+        stmt.parameters = this.parseFunctionParameters();
+
+        if (!this.expectPeek(TokenType.LBRACE)) {
+            return null;
+        }
+
+        stmt.body = this.parseBlockStatement();
+
+        return stmt;
+    }
+
+    parseFunctionParameters() {
+        const parameters = [];
+
+        if (this.peekTokenIs(TokenType.RPAREN)) {
+            this.nextToken();
+            return parameters;
+        }
+
+        this.nextToken();
+
+        parameters.push({
+            type: 'Identifier',
+            token: this.currentToken,
+            value: this.currentToken.literal
+        });
+
+        while (this.peekTokenIs(TokenType.COMMA)) {
+            this.nextToken();
+            this.nextToken();
+            parameters.push({
+                type: 'Identifier',
+                token: this.currentToken,
+                value: this.currentToken.literal
+            });
+        }
+
+        if (!this.expectPeek(TokenType.RPAREN)) {
+            return null;
+        }
+
+        return parameters;
+    }
+
+    parseBlockStatement() {
+        const block = {
+            type: 'BlockStatement',
+            statements: []
+        };
+
+        this.nextToken();
+
+        while (!this.currentTokenIs(TokenType.RBRACE) && !this.currentTokenIs(TokenType.EOF)) {
+            const stmt = this.parseStatement();
+            if (stmt) {
+                block.statements.push(stmt);
+            }
+            this.nextToken();
+        }
+
+        return block;
+    }
+
+    parseReturnStatement() {
+        const stmt = {
+            type: 'ReturnStatement',
+            token: this.currentToken,
+            returnValue: null
+        };
+
+        this.nextToken();
+
+        stmt.returnValue = this.parseExpression();
+
+        if (this.peekTokenIs(TokenType.SEMICOLON)) {
+            this.nextToken();
+        }
+
+        return stmt;
+    }
+
+    parseExpressionStatement() {
+        const stmt = {
+            type: 'ExpressionStatement',
+            expression: this.parseExpression()
+        };
+
+        if (this.peekTokenIs(TokenType.SEMICOLON)) {
+            this.nextToken();
+        }
+
+        return stmt;
+    }
+
+    parseExpression(precedence = 0) {
+        let leftExp;
+
+        switch (this.currentToken.type) {
+            case TokenType.IDENT:
+                leftExp = this.parseIdentifier();
+                break;
+            case TokenType.INT:
+                leftExp = this.parseIntegerLiteral();
+                break;
+            case TokenType.FLOAT:
+                leftExp = this.parseFloatLiteral();
+                break;
+            case TokenType.TRUE:
+            case TokenType.FALSE:
+                leftExp = this.parseBooleanLiteral();
+                break;
+            case TokenType.LPAREN:
+                leftExp = this.parseGroupedExpression();
+                break;
+            case TokenType.STRING:
+                leftExp = this.parseStringLiteral();
+                break;
+            case TokenType.LBRACKET:
+                leftExp = this.parseArrayLiteral();
+                break;
+            default:
+                return null;
+        }
+
+        while (!this.peekTokenIs(TokenType.SEMICOLON) && precedence < this.peekPrecedence()) {
+            switch (this.peekToken.type) {
+                case TokenType.PLUS:
+                case TokenType.MINUS:
+                case TokenType.ASTERISK:
+                case TokenType.SLASH:
+                case TokenType.GT:
+                case TokenType.LT:
+                case TokenType.LE:
+                case TokenType.GE:    
+                    this.nextToken();
+                    leftExp = this.parseInfixExpression(leftExp);
+                    break;
+                case TokenType.LPAREN:
+                    this.nextToken();
+                    leftExp = this.parseCallExpression(leftExp);
+                    break;
+                case TokenType.LBRACKET:
+                    this.nextToken();
+                    leftExp = this.parseIndexExpression(leftExp);
+                    break; 
+                case TokenType.ASSIGN:
+                    this.nextToken();
+                    leftExp = this.parseAssignExpression(leftExp);
+                    break;
+                case TokenType.DOT:
+                    this.nextToken(); //
+                    this.nextToken()//  consume '.'
+                    const property = this.parseIdentifier();
+                    leftExp = this.parsePropertyAccess(leftExp, property);
+                    break;
+                default:
+                    return leftExp;
+            }
+        }
+
+        return leftExp;
+    }
+
+    parsePropertyAccess(object, property) {
+        return {
+            type: 'PropertyAccessExpression',
+            object: object,
+            property: property,
+        };
+    }
+
+    parseAssignExpression(left) {
+        if (left.type !== 'Identifier' && left.type !== 'IndexExpression') {
+            throw new Error('Left side of assignment must be an identifier or index expression');
+        }
+    
+        const exp = {
+            type: 'AssignExpression',
+            name: left,
+            value: null
+        };
+    
+        this.nextToken();
+        exp.value = this.parseExpression();
+    
+        return exp;
+    }
+
+    parseIndexExpression(left) {
+        const exp = {
+            type: 'IndexExpression',
+            left: left,
+            index: null
+        };
+
+        this.nextToken(); // consume '['
+        exp.index = this.parseExpression();
+
+        if (!this.expectPeek(TokenType.RBRACKET)) {
+            return null;
+        }
+
+        return exp;
+    }
+
+    parseStringLiteral() {
+        return {
+            type: 'StringLiteral',
+            token: this.currentToken,
+            value: this.currentToken.literal
+        };
+    }
+
+    parseBooleanLiteral() {
+        return {
+            type: 'BooleanLiteral',
+            token: this.currentToken,
+            value: this.currentToken.type === TokenType.TRUE
+        };
+    }
+
+    parseIdentifier() {
+        const ident = {
+            type: 'Identifier',
+            token: this.currentToken,
+            value: this.currentToken.literal
+        };
+
+        if (this.peekTokenIs(TokenType.LPAREN)) {
+            this.nextToken();
+            return this.parseCallExpression(ident);
+        }
+
+        return ident;
+    }
+
+    parseIntegerLiteral() {
+        return {
+            type: 'IntegerLiteral',
+            token: this.currentToken,
+            value: parseInt(this.currentToken.literal, 10)
+        };
+    }
+
+    parseFloatLiteral() {
+        return {
+            type: 'IntegerLiteral',
+            token: this.currentToken,
+            value: parseFloat(this.currentToken.literal)
+        };
+    }
+
+    parseGroupedExpression() {
+        this.nextToken(); // consume '('
+        const exp = this.parseExpression();
+        if (!this.expectPeek(TokenType.RPAREN)) {
+            return null;
+        }
+        return {
+            type: 'GroupedExpression',
+            expression: exp
+        };
+    }
+
+    parseInfixExpression(left) {
+        const expression = {
+            type: 'InfixExpression',
+            token: this.currentToken,
+            operator: this.currentToken.literal,
+            left: left,
+            right: null
+        };
+
+        const precedence = this.currentPrecedence();
+        this.nextToken();
+        expression.right = this.parseExpression(precedence);
+
+        return expression;
+    }
+
+    parseCallExpression(func) {
+        const call = {
+            type: 'CallExpression',
+            function: func,
+            arguments: []
+        };
+
+        call.arguments = this.parseExpressionList(TokenType.RPAREN);
+        return call;
+    }
+
+    parseExpressionList(endToken) {
+        const list = [];
+
+        if (this.peekTokenIs(endToken)) {
+            this.nextToken();
+            return list;
+        }
+
+        this.nextToken();
+        list.push(this.parseExpression());
+
+        while (this.peekTokenIs(TokenType.COMMA)) {
+            this.nextToken();
+            this.nextToken();
+            list.push(this.parseExpression());
+        }
+
+        if (!this.expectPeek(endToken)) {
+            return null;
+        }
+
+        return list;
+    }
+
+    parsePrintStatement() {
+        const stmt = {
+            type: 'PrintStatement',
+            token: this.currentToken,
+            arguments: []
+        };
+
+        // consume 'print'
+
+        if (!this.expectPeek(TokenType.LPAREN)) {
+            return null;
+        }
+
+
+        stmt.arguments = this.parseExpressionList(TokenType.RPAREN);
+
+        if (this.peekTokenIs(TokenType.SEMICOLON)) {
+            this.nextToken();
+        }
+
+        return stmt;
+    }
+
+    parseArrayLiteral() {
+        const array = {
+            type: 'ArrayLiteral',
+            elements: []
+        };
+
+        if (this.peekTokenIs(TokenType.RBRACKET)) {
+            this.nextToken();
+            return array;
+        }
+
+        this.nextToken();
+        array.elements.push(this.parseExpression());
+
+        while (this.peekTokenIs(TokenType.COMMA)) {
+            this.nextToken();
+            this.nextToken();
+            array.elements.push(this.parseExpression());
+        }
+
+        if (!this.expectPeek(TokenType.RBRACKET)) {
+            return null;
+        }
+
+        return array;
+    }
+
+    expectCurrent(type) {
+        if (this.currentTokenIs(type)) {
+            this.nextToken();
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+
+    expectPeek(type) {
+        if (this.peekTokenIs(type)) {
+            this.nextToken();
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    peekTokenIs(type) {
+        return this.peekToken.type === type;
+    }
+
+    currentTokenIs(type) {
+        return this.currentToken.type === type;
+    }
+
+    currentPrecedence() {
+        return this.getPrecedence(this.currentToken.type);
+    }
+
+    peekPrecedence() {
+        return this.getPrecedence(this.peekToken.type);
+    }
+
+    getPrecedence(tokenType) {
+        const precedences = {
+            [TokenType.ASSIGN]: 1,
+            [TokenType.PLUS]: 2,
+            [TokenType.MINUS]: 2,
+            [TokenType.ASTERISK]: 3,
+            [TokenType.SLASH]: 3,
+            [TokenType.GT]: 1,
+            [TokenType.LT]: 1,
+            [TokenType.LE]: 1,
+            [TokenType.GE]: 1,
+            [TokenType.LBRACKET]: 5,
+            [TokenType.DOT]: 6,
+        };
+
+        return precedences[tokenType] || 0;
+    }
+
+
+}
+
+module.exports = Parser;
