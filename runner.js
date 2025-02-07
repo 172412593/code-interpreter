@@ -1,5 +1,6 @@
 const { Lexer } = require('./lexer');
 const Parser = require('./parser');
+const fs = require('fs')
 
 class Interpreter {
     constructor() {
@@ -9,7 +10,7 @@ class Interpreter {
 
     interpret(program) {
         for (const stmt of program) {
-            this.executeStatement(stmt);
+            if(this.executeStatement(stmt))return true;
         }
     }
 
@@ -33,13 +34,12 @@ class Interpreter {
                 break;
             case 'ReturnStatement':
                 this.environment['return'] = this.evaluateExpression(stmt.returnValue);
-                break;
+                return true;
             case 'ExpressionStatement':
                 this.evaluateExpression(stmt.expression);
                 break;
             case 'IfStatement':
-                this.executeIfStatement(stmt);
-                break;
+                return this.executeIfStatement(stmt);
             case 'ForStatement':
                 this.executeForStatement(stmt);
                 break;    
@@ -60,9 +60,9 @@ class Interpreter {
     executeIfStatement(stmt) {
         const condition = this.evaluateExpression(stmt.condition);
         if (condition) {
-            this.interpret(stmt.consequence.statements);
+            return this.interpret(stmt.consequence.statements);
         } else if (stmt.alternative) {
-            this.interpret(stmt.alternative.statements);
+            return this.interpret(stmt.alternative.statements);
         }
     }
 
@@ -175,19 +175,27 @@ class Interpreter {
 }
 
 // Example usage:
-const code = `
+let code = `
     fn greet(name) {
         print("Hello, " + name + "!");
     }
+    
+    for(let i = 0; i < 100000; i=i+1) {
+        let X = 1;
+    }
+    
+    
     greet("Alice");
 `;
 
+code = fs.readFileSync('test.j', 'utf8');
 
 const lexer = new Lexer(code);
 const parser = new Parser(lexer);
 const program = parser.parseProgram();
 
 const interpreter = new Interpreter();
+
 interpreter.interpret(program);
 
 console.log(interpreter.environment);
