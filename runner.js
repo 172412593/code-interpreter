@@ -10,18 +10,17 @@ class Interpreter {
 
     interpret(program) {
         for (const stmt of program) {
-            if(this.executeStatement(stmt))return true;
+            let result = this.executeStatement(stmt);
+            if(result){
+                return result;
+            }
         }
     }
 
     visitPropertyAccessExpression(stmt) {
         const object = this.environment[stmt.object.value];
         const property = stmt.property.value;
-        if (Array.isArray(object))  {
-            return object[property];
-        } else {
-            throw new Error('Invalid property access');
-        }
+        return object[property];
     }
 
     executeStatement(stmt) {
@@ -46,6 +45,8 @@ class Interpreter {
             case 'PrintStatement':
                 this.executePrintStatement(stmt);
                 break;
+            case 'BreakStatement':
+                return 'break';    
             default:
                 throw new Error(`Unknown statement type: ${stmt.type}`);
         }
@@ -53,7 +54,8 @@ class Interpreter {
 
     executeForStatement(stmt) {
         for (this.executeStatement(stmt.init); this.evaluateExpression(stmt.condition); this.evaluateExpression(stmt.increment)) {
-            this.interpret(stmt.body.statements);
+            const result = this.interpret(stmt.body.statements);
+            if(result === 'break')break
         }
     }
 
@@ -77,6 +79,9 @@ class Interpreter {
         }
 
         switch (expr.type) {
+            case 'PrefixExpression':
+                const right = this.evaluateExpression(expr.right);
+                return this.evaluatePrefixExpression(expr.operator, right);
             case 'Identifier':
                 return this.environment[expr.value];
             case 'IntegerLiteral':
@@ -90,11 +95,12 @@ class Interpreter {
             case 'IndexExpression':
                 const left = this.evaluateExpression(expr.left);
                 const index = this.evaluateExpression(expr.index);
-                if (Array.isArray(left)) {
-                    return left[index];
-                } else {
-                    throw new Error('Indexing is only supported on arrays');
-                }    
+                return left[index];
+                // if (Array.isArray(left)) {
+                //     return left[index];
+                // } else {
+                //     throw new Error('Indexing is only supported on arrays');
+                // }    
             case 'InfixExpression':
                 const leftInfix = this.evaluateExpression(expr.left);
                 const rightInfix = this.evaluateExpression(expr.right);
@@ -128,6 +134,14 @@ class Interpreter {
         return value;
     }
 
+    evaluatePrefixExpression(operator, right) {
+        switch (operator) {
+            case '~':
+                return ~right;
+            // ...existing code...
+        }
+    }
+
     evaluateInfixExpression(operator, left, right) {
         switch (operator) {
             case '+':
@@ -146,6 +160,22 @@ class Interpreter {
                 return left <= right;
             case '>=':
                 return left >= right;
+            case '&':
+                return left & right;
+            case '|':
+                return left | right;
+            case '^':
+                return left ^ right;
+            case '%':
+                return parseInt(left % right);
+            case '<<':
+                return left << right;
+            case '>>':
+                return left >> right;
+            case '==':
+                return left === right; 
+            case '~':
+                return ~right;           
             default:
                 throw new Error(`Unknown operator: ${operator}`);
         }

@@ -26,8 +26,13 @@ class Lexer {
         // 根据当前字符ch的类型，创建对应的token
         switch (this.ch) {
             case '=':
-                // 如果当前字符是'='，则创建一个赋值token
-                token = new Token(TokenType.ASSIGN, this.ch);
+                if (this.peekChar() === '=') {
+                    const ch = this.ch;
+                    this.readChar();
+                    token = new Token(TokenType.EQ, ch + this.ch);
+                } else {
+                    token = new Token(TokenType.ASSIGN, this.ch);
+                }
                 break;
             case ';':
                 // 如果当前字符是';'，则创建一个分号token
@@ -78,6 +83,21 @@ class Lexer {
                 // 如果当前字符是'}'，则创建一个右大括号token
                 token = new Token(TokenType.RBRACE, this.ch);
                 break;
+            case '&':
+                token = new Token(TokenType.BITWISE_AND, this.ch);
+                break;
+            case '|':
+                token = new Token(TokenType.BITWISE_OR, this.ch);
+                break;
+            case '^':
+                token = new Token(TokenType.BITWISE_XOR, this.ch);
+                break;
+            case '~':
+                token = new Token(TokenType.BITWISE_NOT, this.ch);
+                break;
+            case '%':
+                token = new Token(TokenType.MODULO, this.ch);
+                break;    
             case '>':
                 // 如果当前字符是'>'，则判断下一个字符是否为'='
                 if (this.peekChar() === '=') {
@@ -85,6 +105,10 @@ class Lexer {
                     const ch = this.ch;
                     this.readChar();
                     token = new Token(TokenType.GE, ch + this.ch);
+                }else if (this.peekChar() === '>') {
+                    const ch = this.ch;
+                    this.readChar();
+                    token = new Token(TokenType.SHIFT_RIGHT, ch + this.ch);
                 } else {
                     // 如果下一个字符不是'='，则创建一个大于token
                     token = new Token(TokenType.GT, this.ch);
@@ -97,6 +121,10 @@ class Lexer {
                     const ch = this.ch;
                     this.readChar();
                     token = new Token(TokenType.LE, ch + this.ch);
+                }else if (this.peekChar() === '<') {
+                    const ch = this.ch;
+                    this.readChar();
+                    token = new Token(TokenType.SHIFT_LEFT, ch + this.ch);
                 } else {
                     // 如果下一个字符不是'='，则创建一个小于token
                     token = new Token(TokenType.LT, this.ch);
@@ -150,7 +178,7 @@ class Lexer {
 
     readIdentifier() {
         const position = this.position;
-        while (this.isLetter(this.ch)) {
+        while (this.isLetter(this.ch)||this.isDigit(this.ch)) {
             this.readChar();
         }
         return this.input.slice(position, this.position);
@@ -238,6 +266,15 @@ const TokenType = {
     GE: '>=',
     FOR: 'FOR',
     DOT: '.',
+    BITWISE_AND: '&',
+    BITWISE_OR: '|',
+    BITWISE_XOR: '^',
+    BITWISE_NOT: '~',
+    MODULO: '%',
+    SHIFT_LEFT: '<<',
+    SHIFT_RIGHT: '>>',
+    EQ: '==',
+    BREAK: 'BREAK',
     PRINT: 'PRINT',
 };
 
@@ -258,6 +295,8 @@ class Token {
             'true': TokenType.TRUE,
             'false': TokenType.FALSE,
             'for': TokenType.FOR,
+            '只因':TokenType.IF,
+            'break': TokenType.BREAK,
             'print': TokenType.PRINT,
         };
         return keywords[ident] || TokenType.IDENT;

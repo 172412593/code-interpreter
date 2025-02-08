@@ -40,9 +40,24 @@ class Parser {
                 return this.parseForStatement();    
             case TokenType.PRINT:
                 return this.parsePrintStatement();
+            case TokenType.BREAK:
+                return this.parseBreakStatement();    
             default:
                 return this.parseExpressionStatement();
         }
+    }
+
+    parseBreakStatement() {
+        const stmt = {
+            type: 'BreakStatement',
+            token: this.currentToken
+        };
+
+        if (this.peekTokenIs(TokenType.SEMICOLON)) {
+            this.nextToken();
+        }
+
+        return stmt;
     }
 
     parseForStatement() {
@@ -304,6 +319,9 @@ class Parser {
             case TokenType.LBRACKET:
                 leftExp = this.parseArrayLiteral();
                 break;
+            case TokenType.BITWISE_NOT:
+                leftExp = this.parsePrefixExpression();
+                break;    
             default:
                 return null;
         }
@@ -317,7 +335,13 @@ class Parser {
                 case TokenType.GT:
                 case TokenType.LT:
                 case TokenType.LE:
-                case TokenType.GE:    
+                case TokenType.GE: 
+                case TokenType.BITWISE_AND:
+                case TokenType.BITWISE_OR:
+                case TokenType.BITWISE_XOR:    
+                case TokenType.MODULO:
+                case TokenType.SHIFT_LEFT:
+                case TokenType.SHIFT_RIGHT:   
                     this.nextToken();
                     leftExp = this.parseInfixExpression(leftExp);
                     break;
@@ -339,12 +363,30 @@ class Parser {
                     const property = this.parseIdentifier();
                     leftExp = this.parsePropertyAccess(leftExp, property);
                     break;
+                case TokenType.EQ:
+                    this.nextToken();
+                    leftExp = this.parseInfixExpression(leftExp);
+                    break;       
                 default:
                     return leftExp;
             }
         }
 
         return leftExp;
+    }
+
+    parsePrefixExpression() {
+        const expression = {
+            type: 'PrefixExpression',
+            token: this.currentToken,
+            operator: this.currentToken.literal,
+            right: null
+        };
+    
+        this.nextToken();
+        expression.right = this.parseExpression(4); // 4 is the precedence for BITWISE_NOT
+    
+        return expression;
     }
 
     parsePropertyAccess(object, property) {
@@ -597,6 +639,14 @@ class Parser {
             [TokenType.GE]: 1,
             [TokenType.LBRACKET]: 5,
             [TokenType.DOT]: 6,
+            [TokenType.BITWISE_AND]: 4,
+            [TokenType.BITWISE_OR]: 4,
+            [TokenType.BITWISE_XOR]: 4,
+            [TokenType.BITWISE_NOT]: 4,
+            [TokenType.MODULO]: 3,
+            [TokenType.SHIFT_LEFT]: 3,
+            [TokenType.SHIFT_RIGHT]: 3,
+            [TokenType.EQ]: 1,
         };
 
         return precedences[tokenType] || 0;

@@ -1,25 +1,80 @@
-fn recursion(n){
-    if(n<=1){
-        return 1;
-    }
-    return recursion(n-1)*n;
 
+fn testVariableDeclaration() {
+    let a = 10;
+    let b = 20;
+    let c = a + b;
+    print("a:", a);
+    print("b:", b);
+    print("c:", c);
 }
 
-let a = 5;
 
-let b = recursion(a);
+fn testFunctionCall() {
+    fn add(x, y) {
+        return x + y;
+    }
+    let result = add(5, 7);
+    print("add(5, 7):", result);
+}
 
-for(let i=0;i<b;i=i+1){
-    if(i*i<100){
-        print(i);
+
+fn testForLoop() {
+    for(let i = 0; i < 5; i = i + 1) {
+        print("i:", i);
     }
 }
 
-let arr = [a,b,100];
 
-print(arr[1])
+fn testIfStatement() {
+    let x = 10;
+    if (x > 5) {
+        print("x is greater than 5");
+    } else {
+        print("x is not greater than 5");
+    }
+}
 
-arr[2]=1000;
 
-print(arr)
+fn testBitwiseOperations() {
+    let a = 5; 
+    let b = 3; 
+    print("a & b:", a & b); 
+    print("a | b:", a | b); 
+    print("a ^ b:", a ^ b); 
+    print("~a:", ~a);
+    print("a << 1:", a << 1); 
+    print("a >> 1:", a >> 1); 
+}
+
+
+fn testModuloOperation() {
+    let a = 10;
+    let b = 3;
+    print("a % b:", a % b);
+}
+
+
+fn testBreakStatement() {
+    for(let i = 0; i < 10; i = i + 1) {
+        if (i == 5) {
+            break;
+        }
+        print("i:", i);
+    }
+}
+
+
+print("Running testVariableDeclaration:");
+testVariableDeclaration();
+print("Running testFunctionCall:");
+testFunctionCall();
+print("Running testForLoop:");
+testForLoop();
+print("Running testIfStatement:");
+testIfStatement();
+print("Running testBitwiseOperations:");
+testBitwiseOperations();
+print("Running testModuloOperation:");
+testModuloOperation();
+print("Running testBreakStatement:");
+testBreakStatement();
