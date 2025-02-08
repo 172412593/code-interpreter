@@ -63,6 +63,27 @@ fn testBreakStatement() {
     }
 }
 
+fn testArray(){
+    let arr = [1,2,3,4,5,6];
+    print(arr.length);
+    print(arr[1]);
+    let index = 2;
+    print(arr[index-1]);
+    arr[2]=100;
+    print(arr);
+}
+
+fn testWhileStatement(){
+    let i = 0;
+    print("while");
+    while(true){
+        i=i+1;
+        print("i:"+i);
+        if(i>=5){
+            break;
+        }
+    }
+}
 
 print("Running testVariableDeclaration:");
 testVariableDeclaration();
@@ -78,3 +99,9 @@ print("Running testModuloOperation:");
 testModuloOperation();
 print("Running testBreakStatement:");
 testBreakStatement();
+print("Running testArrayOperation:");
+testArray();
+print("Running testWhileStatement:");
+testWhileStatement();
+
+print("all test passed");

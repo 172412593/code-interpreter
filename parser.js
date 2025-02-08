@@ -37,7 +37,9 @@ class Parser {
             case TokenType.IF:
                 return this.parseIfStatement();
             case TokenType.FOR:
-                return this.parseForStatement();    
+                return this.parseForStatement(); 
+            case TokenType.WHILE:
+                return this.parseWhileStatement();       
             case TokenType.PRINT:
                 return this.parsePrintStatement();
             case TokenType.BREAK:
@@ -56,6 +58,32 @@ class Parser {
         if (this.peekTokenIs(TokenType.SEMICOLON)) {
             this.nextToken();
         }
+
+        return stmt;
+    }
+
+    parseWhileStatement() {
+        const stmt = {
+            type: 'WhileStatement',
+            token: this.currentToken,
+            condition: null,
+            body: null
+        };
+
+        if (!this.expectPeek(TokenType.LPAREN)) {
+            return null;
+        }
+
+        this.nextToken();
+
+        stmt.condition = this.parseExpression();
+        if (!this.expectPeek(TokenType.RPAREN)) {
+            return null;
+        }
+        if (!this.expectPeek(TokenType.LBRACE)) {
+            return null;
+        }
+        stmt.body = this.parseBlockStatement();
 
         return stmt;
     }

@@ -42,6 +42,9 @@ class Interpreter {
             case 'ForStatement':
                 this.executeForStatement(stmt);
                 break;    
+            case 'WhileStatement':
+                this.executeWhileStatement(stmt);
+                break;
             case 'PrintStatement':
                 this.executePrintStatement(stmt);
                 break;
@@ -56,6 +59,13 @@ class Interpreter {
         for (this.executeStatement(stmt.init); this.evaluateExpression(stmt.condition); this.evaluateExpression(stmt.increment)) {
             const result = this.interpret(stmt.body.statements);
             if(result === 'break')break
+        }
+    }
+
+    executeWhileStatement(stmt) {
+        while (this.evaluateExpression(stmt.condition)) {
+            const result = this.interpret(stmt.body.statements);
+            if(result === 'break')break;
         }
     }
 
