@@ -90,8 +90,9 @@ class Interpreter {
 
         switch (expr.type) {
             case 'PrefixExpression':
-                const right = this.evaluateExpression(expr.right);
-                return this.evaluatePrefixExpression(expr.operator, right);
+                return this.evaluatePrefixExpression(expr);
+            case 'SuffixExpression':
+                return this.evaluateSuffixExpression(expr);
             case 'Identifier':
                 return this.environment[expr.value];
             case 'IntegerLiteral':
@@ -144,10 +145,22 @@ class Interpreter {
         return value;
     }
 
-    evaluatePrefixExpression(operator, right) {
+    evaluatePrefixExpression(expr) {
+        const operator = expr.operator;
+        const right = this.evaluateExpression(expr.right);
         switch (operator) {
             case '~':
                 return ~right;
+            case '+':
+                return right;
+            case '-':
+                return -right;
+            case '++':
+                this.environment[expr.right.value]=right+1;
+                return right + 1;
+            case '--':
+                this.environment[expr.right.value]=right-1;
+                return right - 1;
             // ...existing code...
         }
     }
@@ -212,6 +225,19 @@ class Interpreter {
 
         return interpreter.environment['return'];
     }
+
+    evaluateSuffixExpression(expr) {
+        const left = this.evaluateExpression(expr.left);
+        const operator = expr.operator;
+        switch (operator) {
+            case '++':
+                this.environment[expr.left.value]=left+1;
+                return left;
+            case '--':
+                this.environment[expr.left.value]=left-1;
+                return left;
+        }
+    }
 }
 
 // Example usage:
@@ -237,5 +263,8 @@ const program = parser.parseProgram();
 const interpreter = new Interpreter();
 
 interpreter.interpret(program);
-
+console.log("----program running finished------");
+console.log("environment variables:")
 console.log(interpreter.environment);
+let x = 5;
+console.log(x++);

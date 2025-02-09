@@ -348,8 +348,12 @@ class Parser {
                 leftExp = this.parseArrayLiteral();
                 break;
             case TokenType.BITWISE_NOT:
+            case TokenType.PLUS:
+            case TokenType.MINUS:
+            case TokenType.INCREMENT:
+            case TokenType.DECREMENT:
                 leftExp = this.parsePrefixExpression();
-                break;    
+                break;
             default:
                 return null;
         }
@@ -369,7 +373,7 @@ class Parser {
                 case TokenType.BITWISE_XOR:    
                 case TokenType.MODULO:
                 case TokenType.SHIFT_LEFT:
-                case TokenType.SHIFT_RIGHT:   
+                case TokenType.SHIFT_RIGHT:
                     this.nextToken();
                     leftExp = this.parseInfixExpression(leftExp);
                     break;
@@ -394,7 +398,11 @@ class Parser {
                 case TokenType.EQ:
                     this.nextToken();
                     leftExp = this.parseInfixExpression(leftExp);
-                    break;       
+                    break;
+                case TokenType.INCREMENT:
+                case TokenType.DECREMENT:
+                    this.nextToken();
+                    leftExp = this.parseSuffixExpression(leftExp);
                 default:
                     return leftExp;
             }
@@ -415,6 +423,16 @@ class Parser {
         expression.right = this.parseExpression(4); // 4 is the precedence for BITWISE_NOT
     
         return expression;
+    }
+
+    parseSuffixExpression(left) {
+        return  {
+            type: 'SuffixExpression',
+            token: this.currentToken,
+            operator: this.currentToken.literal,
+            left: left
+        };
+
     }
 
     parsePropertyAccess(object, property) {
@@ -675,6 +693,8 @@ class Parser {
             [TokenType.SHIFT_LEFT]: 3,
             [TokenType.SHIFT_RIGHT]: 3,
             [TokenType.EQ]: 1,
+            [TokenType.INCREMENT]:2,
+            [TokenType.DECREMENT]:2,
         };
 
         return precedences[tokenType] || 0;

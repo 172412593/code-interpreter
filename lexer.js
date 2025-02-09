@@ -52,11 +52,23 @@ class Lexer {
                 break;
             case '+':
                 // 如果当前字符是'+'，则创建一个加号token
-                token = new Token(TokenType.PLUS, this.ch);
+                if(this.peekChar() === '+'){
+                    const ch = this.ch;
+                    this.readChar();
+                    token = new Token(TokenType.INCREMENT, ch + this.ch);
+                }else {
+                    token = new Token(TokenType.PLUS, this.ch);
+                }
                 break;
             case '-':
-                // 如果当前字符是'-'，则创建一个减号token
-                token = new Token(TokenType.MINUS, this.ch);
+                if(this.peekChar() === '-'){
+                    const ch = this.ch;
+                    this.readChar();
+                    token = new Token(TokenType.DECREMENT, ch + this.ch);
+                }else {
+                    // 如果当前字符是'-'，则创建一个减号token
+                    token = new Token(TokenType.MINUS, this.ch);
+                }
                 break;
             case '*':
                 // 如果当前字符是'*'，则创建一个乘号token
@@ -274,6 +286,8 @@ const TokenType = {
     MODULO: '%',
     SHIFT_LEFT: '<<',
     SHIFT_RIGHT: '>>',
+    INCREMENT: '++',
+    DECREMENT: '--',
     EQ: '==',
     BREAK: 'BREAK',
     PRINT: 'PRINT',

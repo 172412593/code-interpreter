@@ -75,7 +75,6 @@ fn testArray(){
 
 fn testWhileStatement(){
     let i = 0;
-    print("while");
     while(true){
         i=i+1;
         print("i:"+i);
@@ -83,6 +82,14 @@ fn testWhileStatement(){
             break;
         }
     }
+}
+
+fn testIncrementAndDecrement(){
+    let x = 15;
+    print("x++:", x++);
+    print("x:", x);
+    print("++x:", ++x);
+    print("x:", x);
 }
 
 print("Running testVariableDeclaration:");
@@ -103,5 +110,8 @@ print("Running testArrayOperation:");
 testArray();
 print("Running testWhileStatement:");
 testWhileStatement();
+print("Running testIncrementAndDecrement:");
+testIncrementAndDecrement();
 
 print("all test passed");
+
