@@ -19,7 +19,7 @@ fn testFunctionCall() {
 
 
 fn testForLoop() {
-    for(let i = 0; i < 5; i = i + 1) {
+    for(let i = 0; i < 5; i++) {
         print("i:", i);
     }
 }
@@ -100,6 +100,18 @@ fn testIncrementAndDecrement(){
     print("x:", x);
 }
 
+fn testObjectStatement(){
+    let obj = {
+        name:"steve",
+        age:18
+    };
+    obj.name="steve2";
+    obj.sex="male";
+
+    print(obj);
+
+}
+
 print("Running testVariableDeclaration:");
 testVariableDeclaration();
 print("Running testFunctionCall:");
@@ -120,6 +132,10 @@ print("Running testWhileStatement:");
 testWhileStatement();
 print("Running testIncrementAndDecrement:");
 testIncrementAndDecrement();
-
+print("Running testObjectStatement:");
+testObjectStatement();
 print("all test passed");
 
+let str = " hello world";
+print(str.trim());
+print(str.charAt(1));

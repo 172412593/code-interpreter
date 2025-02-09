@@ -144,7 +144,10 @@ class Lexer {
                 break;
             case '"':
                 token = new Token(TokenType.STRING, this.readString());
-                break;    
+                break; 
+            case ':':
+                token = new Token(TokenType.COLON, this.ch);
+                break;       
             case null:
                 // 如果当前字符是null，则创建一个EOF token
                 token = new Token(TokenType.EOF, '');
@@ -290,6 +293,7 @@ const TokenType = {
     DECREMENT: '--',
     EQ: '==',
     BREAK: 'BREAK',
+    COLON: ':',
     PRINT: 'PRINT',
 };
 

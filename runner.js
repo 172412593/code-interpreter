@@ -17,9 +17,15 @@ class Interpreter {
         }
     }
 
-    visitPropertyAccessExpression(stmt) {
-        const object = this.environment[stmt.object.value];
-        const property = stmt.property.value;
+    visitPropertyAccessExpression(expr) {
+        const object = this.evaluateExpression(expr.object);
+        const property = expr.property.value||expr.property.function.value;
+
+        if (expr.property.function) {
+            const args = expr.property.arguments.map(arg => this.evaluateExpression(arg));
+            return object[property].call(object,...args);
+        }
+    
         return object[property];
     }
 
@@ -124,9 +130,21 @@ class Interpreter {
                 return this.evaluateAssignExpression(expr);
             case 'PropertyAccessExpression':
                 return this.visitPropertyAccessExpression(expr);
+            case 'ObjectLiteral':
+                return this.evaluateObjectLiteral(expr);    
             default:
                 throw new Error(`Unknown expression type: ${expr.type}`);
         }
+    }
+
+    evaluateObjectLiteral(expr) {
+        const obj = {};
+        expr.properties.forEach(property => {
+            const key = property.key.value;
+            const value = this.evaluateExpression(property.value);
+            obj[key] = value;
+        });
+        return obj;
     }
 
     evaluateAssignExpression(expr) {
@@ -141,7 +159,12 @@ class Interpreter {
             } else {
                 throw new Error('Indexing is only supported on arrays');
             }
+        }else if (expr.name.type === 'PropertyAccessExpression') {
+            const object = this.evaluateExpression(expr.name.object);
+            const property = expr.name.property.value;
+            object[property] = value;
         }
+
         return value;
     }
 
@@ -205,15 +228,20 @@ class Interpreter {
     }
 
     evaluateCallExpression(expr) {
-        const func = this.functions[expr.function.value];
-        if (!func) {
+        const func = this.evaluateExpression(expr.function);
+        const args = expr.arguments.map(arg => this.evaluateExpression(arg));
+
+        if (typeof func === 'function') {
+            return func(...args);
+        }
+
+        const funcDef = this.functions[expr.function.value];
+        if (!funcDef) {
             throw new Error(`Undefined function: ${expr.function.value}`);
         }
 
-        const args = expr.arguments.map(arg => this.evaluateExpression(arg));
         const localEnv = { ...this.environment };
-
-        func.parameters.forEach((param, index) => {
+        funcDef.parameters.forEach((param, index) => {
             localEnv[param.value] = args[index];
         });
 
@@ -221,7 +249,7 @@ class Interpreter {
         interpreter.environment = localEnv;
         interpreter.functions = this.functions;
 
-        interpreter.interpret(func.body.statements);
+        interpreter.interpret(funcDef.body.statements);
 
         return interpreter.environment['return'];
     }

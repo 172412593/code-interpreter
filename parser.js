@@ -354,6 +354,9 @@ class Parser {
             case TokenType.DECREMENT:
                 leftExp = this.parsePrefixExpression();
                 break;
+            case TokenType.LBRACE:
+                leftExp = this.parseObjectLiteral();
+                break;    
             default:
                 return null;
         }
@@ -412,6 +415,41 @@ class Parser {
         return leftExp;
     }
 
+    parseObjectLiteral() {
+        const object = {
+            type: 'ObjectLiteral',
+            properties: []
+        };
+    
+        while (!this.peekTokenIs(TokenType.RBRACE)) {
+            this.nextToken(); // consume '{' or ','
+    
+            const key = this.parseExpression();
+            if (!this.expectPeek(TokenType.COLON)) {
+                return null;
+            }
+    
+            this.nextToken(); // consume ':'
+            const value = this.parseExpression();
+    
+            object.properties.push({ key, value });
+    
+            if (!this.peekTokenIs(TokenType.COMMA) && !this.peekTokenIs(TokenType.RBRACE)) {
+                return null;
+            }else{
+                if(this.peekTokenIs(TokenType.COMMA)){
+                    this.nextToken();
+                }
+            }
+        }
+    
+        if (!this.expectPeek(TokenType.RBRACE)) {
+            return null;
+        }
+    
+        return object;
+    }
+
     parsePrefixExpression() {
         const expression = {
             type: 'PrefixExpression',
@@ -445,7 +483,7 @@ class Parser {
     }
 
     parseAssignExpression(left) {
-        if (left.type !== 'Identifier' && left.type !== 'IndexExpression') {
+        if (left.type !== 'Identifier' && left.type !== 'IndexExpression'&& left.type !== 'PropertyAccessExpression') {
             throw new Error('Left side of assignment must be an identifier or index expression');
         }
     
