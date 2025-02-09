@@ -403,6 +403,7 @@ class Parser {
                 case TokenType.DECREMENT:
                     this.nextToken();
                     leftExp = this.parseSuffixExpression(leftExp);
+                    break;
                 default:
                     return leftExp;
             }

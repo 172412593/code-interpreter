@@ -198,7 +198,7 @@ class Interpreter {
             case '==':
                 return left === right; 
             case '~':
-                return ~right;           
+                return ~right;
             default:
                 throw new Error(`Unknown operator: ${operator}`);
         }
@@ -267,4 +267,4 @@ console.log("----program running finished------");
 console.log("environment variables:")
 console.log(interpreter.environment);
 let x = 5;
-console.log(x++);
+console.log(x+++1);
