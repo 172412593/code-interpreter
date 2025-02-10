@@ -176,3 +176,5 @@ print(func(2,3));
 print(func2());
 obj.setAge(20);
 print(obj);
+
+print((1+2+3*2+1));

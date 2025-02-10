@@ -599,9 +599,9 @@ class Parser {
         this.nextToken(); // consume '('
     
         const exp = this.parseExpression();
-        let groupMatched = false;
+        let groupMatched = true;
         if (!this.expectPeek(TokenType.RPAREN)) {
-            groupMatched=true;
+            groupMatched = false;
         }
         if(this.peekTokenIs(TokenType.ARROW)||this.peekTokenIs(TokenType.COMMA)) {
             this.reset();
