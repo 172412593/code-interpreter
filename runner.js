@@ -100,6 +100,9 @@ class Interpreter {
             case 'SuffixExpression':
                 return this.evaluateSuffixExpression(expr);
             case 'Identifier':
+                if(expr.value === 'Math'){
+                    return Math;
+                }
                 return this.environment[expr.value];
             case 'IntegerLiteral':
                 return expr.value;
@@ -131,7 +134,9 @@ class Interpreter {
             case 'PropertyAccessExpression':
                 return this.visitPropertyAccessExpression(expr);
             case 'ObjectLiteral':
-                return this.evaluateObjectLiteral(expr);    
+                return this.evaluateObjectLiteral(expr); 
+            case 'LambdaExpression':
+                return this.evaluateLambdaExpression(expr);       
             default:
                 throw new Error(`Unknown expression type: ${expr.type}`);
         }
@@ -184,6 +189,10 @@ class Interpreter {
             case '--':
                 this.environment[expr.right.value]=right-1;
                 return right - 1;
+            case '!':
+                return !right;
+            default:
+                throw new Error(`Unknown operator: ${operator}`);    
             // ...existing code...
         }
     }
@@ -222,6 +231,12 @@ class Interpreter {
                 return left === right; 
             case '~':
                 return ~right;
+            case '!=':
+                return left !== right;
+            case '&&':
+                return left && right;
+            case '||':
+                return left || right;            
             default:
                 throw new Error(`Unknown operator: ${operator}`);
         }
@@ -266,6 +281,25 @@ class Interpreter {
                 return left;
         }
     }
+
+    evaluateLambdaExpression(expr) {
+        const lambda = (...args) => {
+            const localEnv = { ...this.environment };
+            expr.parameters.forEach((param, index) => {
+                localEnv[param.value] = args[index];
+            });
+    
+            const interpreter = new Interpreter();
+            interpreter.environment = localEnv;
+            interpreter.functions = this.functions;
+    
+            interpreter.interpret(expr.body.statements);
+    
+            return interpreter.environment['return'];
+        };
+    
+        return lambda;
+    }
 }
 
 // Example usage:
@@ -296,3 +330,4 @@ console.log("environment variables:")
 console.log(interpreter.environment);
 let x = 5;
 console.log(x+++1);
+

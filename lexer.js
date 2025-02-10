@@ -3,6 +3,7 @@ class Lexer {
         this.input = input;
         this.position = 0;
         this.readPosition = 0;
+        this.markPostion = 0;
         this.ch = '';
         this.readChar();
     }
@@ -65,7 +66,11 @@ class Lexer {
                     const ch = this.ch;
                     this.readChar();
                     token = new Token(TokenType.DECREMENT, ch + this.ch);
-                }else {
+                } else if (this.peekChar() === '>') {
+                    const ch = this.ch;
+                    this.readChar();
+                    token = new Token(TokenType.ARROW, ch + this.ch);
+                } else {
                     // 如果当前字符是'-'，则创建一个减号token
                     token = new Token(TokenType.MINUS, this.ch);
                 }
@@ -96,11 +101,33 @@ class Lexer {
                 token = new Token(TokenType.RBRACE, this.ch);
                 break;
             case '&':
-                token = new Token(TokenType.BITWISE_AND, this.ch);
+                if (this.peekChar() === '&') {
+                    const ch = this.ch;
+                    this.readChar();
+                    token = new Token(TokenType.AND, ch + this.ch);
+                    
+                }else{
+                    token = new Token(TokenType.BITWISE_AND, this.ch);
+                }
                 break;
             case '|':
-                token = new Token(TokenType.BITWISE_OR, this.ch);
+                if(this.peekChar() === '|'){
+                    const ch = this.ch;
+                    this.readChar();
+                    token = new Token(TokenType.OR, ch + this.ch);
+                } else {
+                    token = new Token(TokenType.BITWISE_OR, this.ch);
+                }
                 break;
+            case '!':
+                if(this.peekChar() === '='){
+                    const ch = this.ch;
+                    this.readChar();
+                    token = new Token(TokenType.NOT_EQ, ch + this.ch);
+                } else {
+                    token = new Token(TokenType.NOT, this.ch);
+                }
+                break;    
             case '^':
                 token = new Token(TokenType.BITWISE_XOR, this.ch);
                 break;
@@ -245,6 +272,16 @@ class Lexer {
             return this.input[this.readPosition];
         }
     }
+
+    mark() {
+        this.markPostion = this.position;
+    }
+
+    reset() {
+        this.position = this.markPostion;
+        this.readPosition = this.markPostion;
+        this.readChar();
+    }
 }
 
 const TokenType = {
@@ -286,15 +323,21 @@ const TokenType = {
     BITWISE_OR: '|',
     BITWISE_XOR: '^',
     BITWISE_NOT: '~',
+    AND: '&&',
+    OR: '||',
+    NOT: '!',
     MODULO: '%',
     SHIFT_LEFT: '<<',
     SHIFT_RIGHT: '>>',
     INCREMENT: '++',
     DECREMENT: '--',
     EQ: '==',
+    NOT_EQ: '!=',
     BREAK: 'BREAK',
     COLON: ':',
     PRINT: 'PRINT',
+    ARROW:'->'
+
 };
 
 class Token {

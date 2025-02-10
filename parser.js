@@ -5,6 +5,8 @@ class Parser {
         this.lexer = lexer;
         this.currentToken = null;
         this.peekToken = null;
+        this.markCurrentToken = null;
+        this.markPeekToken = null;
         this.nextToken();
         this.nextToken();
     }
@@ -352,6 +354,7 @@ class Parser {
             case TokenType.MINUS:
             case TokenType.INCREMENT:
             case TokenType.DECREMENT:
+            case TokenType.NOT:    
                 leftExp = this.parsePrefixExpression();
                 break;
             case TokenType.LBRACE:
@@ -377,6 +380,10 @@ class Parser {
                 case TokenType.MODULO:
                 case TokenType.SHIFT_LEFT:
                 case TokenType.SHIFT_RIGHT:
+                case TokenType.AND:
+                case TokenType.OR:
+                case TokenType.EQ:
+                case TokenType.NOT_EQ:          
                     this.nextToken();
                     leftExp = this.parseInfixExpression(leftExp);
                     break;
@@ -397,10 +404,6 @@ class Parser {
                     this.nextToken()//  consume '.'
                     const property = this.parseIdentifier();
                     leftExp = this.parsePropertyAccess(leftExp, property);
-                    break;
-                case TokenType.EQ:
-                    this.nextToken();
-                    leftExp = this.parseInfixExpression(leftExp);
                     break;
                 case TokenType.INCREMENT:
                 case TokenType.DECREMENT:
@@ -448,6 +451,34 @@ class Parser {
         }
     
         return object;
+    }
+
+    parseLambdaExpression() {
+        const expression = {
+            type: 'LambdaExpression',
+            parameters: [],
+            body: null
+        };
+    
+        this.nextToken(); // consume '('
+    
+        while (!this.currentTokenIs(TokenType.RPAREN)&&!this.peekTokenIs(TokenType.EOF)) {
+            expression.parameters.push(this.parseIdentifier());
+            if (this.peekTokenIs(TokenType.COMMA)) {
+                this.nextToken();
+            }
+            this.nextToken();
+        }
+
+        if (!this.expectPeek(TokenType.ARROW)) {
+            return null;
+        }
+    
+        this.nextToken(); // consume '->'
+    
+        expression.body = this.parseBlockStatement();
+    
+        return expression;
     }
 
     parsePrefixExpression() {
@@ -564,9 +595,20 @@ class Parser {
     }
 
     parseGroupedExpression() {
+        this.mark();
         this.nextToken(); // consume '('
+    
         const exp = this.parseExpression();
+        let groupMatched = false;
         if (!this.expectPeek(TokenType.RPAREN)) {
+            groupMatched=true;
+        }
+        if(this.peekTokenIs(TokenType.ARROW)||this.peekTokenIs(TokenType.COMMA)) {
+            this.reset();
+            return this.parseLambdaExpression();
+        }
+
+        if(!groupMatched){
             return null;
         }
         return {
@@ -734,9 +776,24 @@ class Parser {
             [TokenType.EQ]: 1,
             [TokenType.INCREMENT]:2,
             [TokenType.DECREMENT]:2,
+            [TokenType.NOT_EQ]: 1,
+            [TokenType.AND]: 1,
+            [TokenType.OR]: 1,
         };
 
         return precedences[tokenType] || 0;
+    }
+
+    mark() {
+        this.lexer.mark();
+        this.markCurrentToken=this.currentToken;
+        this.markPeekToken=this.peekToken;
+    }
+
+    reset() {
+        this.lexer.reset();
+        this.currentToken=this.markCurrentToken;
+        this.peekToken=this.markPeekToken;
     }
 
 

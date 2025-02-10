@@ -112,6 +112,17 @@ fn testObjectStatement(){
 
 }
 
+fn testLogicalOperation(){
+    let a = true;
+    let b = false;
+    print("a",a);
+    print("b",b);
+    print("a && b:", a && b);
+    print("a || b:", a || b);
+    print("!a:", !a);
+    print("a!=b:", a!=b);
+}
+
 print("Running testVariableDeclaration:");
 testVariableDeclaration();
 print("Running testFunctionCall:");
@@ -134,8 +145,34 @@ print("Running testIncrementAndDecrement:");
 testIncrementAndDecrement();
 print("Running testObjectStatement:");
 testObjectStatement();
+print("Running testLogicalOperation:");
+testLogicalOperation();
 print("all test passed");
 
 let str = " hello world";
 print(str.trim());
 print(str.charAt(1));
+
+
+let a = {name:"steve"};
+
+let b = {target:a};
+b.target.age=18;
+print(a);
+print(b);
+
+print(Math.random());
+
+let func = (x,y)->{return x*y+5;};
+let func2 = ()->{return 5;};
+let obj = {
+    name:"steve",
+    age:18,
+    setAge:(age)->{
+        obj.age=age;
+    }
+};
+print(func(2,3));
+print(func2());
+obj.setAge(20);
+print(obj);
