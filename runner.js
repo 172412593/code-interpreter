@@ -51,6 +51,11 @@ class Interpreter {
             case 'WhileStatement':
                 this.executeWhileStatement(stmt);
                 break;
+            case 'SwitchStatement':
+                this.executeSwitchStatement(stmt);
+                break;
+            case 'BlockStatement':
+                return this.interpret(stmt.statements);
             case 'PrintStatement':
                 this.executePrintStatement(stmt);
                 break;
@@ -59,6 +64,20 @@ class Interpreter {
             default:
                 throw new Error(`Unknown statement type: ${stmt.type}`);
         }
+    }
+
+    executeSwitchStatement(stmt) {
+        const value = this.evaluateExpression(stmt.expression);
+        let matched = false;
+        for (const c of stmt.cases) {
+            let caseValue = c.isDefault?value:this.evaluateExpression(c.expression);
+            if (matched || caseValue === value) {
+                matched = true;
+                this.executeStatement(c.body)
+                if(c.break)break;
+            }
+        }
+
     }
 
     executeForStatement(stmt) {
@@ -333,4 +352,5 @@ console.log("environment variables:")
 console.log(interpreter.environment);
 let x = 5;
 console.log(x+++1);
+
 

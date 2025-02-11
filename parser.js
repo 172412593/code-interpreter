@@ -42,6 +42,9 @@ class Parser {
                 return this.parseForStatement();
             case TokenType.WHILE:
                 return this.parseWhileStatement();
+            case TokenType.SWITCH:
+                return this.parseSwitchStatement();
+
             case TokenType.PRINT:
                 return this.parsePrintStatement();
             case TokenType.BREAK:
@@ -49,6 +52,95 @@ class Parser {
             default:
                 return this.parseExpressionStatement();
         }
+    }
+
+    parseCaseStatement() {
+        const stmt = {
+            type: 'CaseStatement',
+            token: this.currentToken,
+            expression: null,
+            isDefault: false,
+            body: null,
+            break: false
+        };
+
+        if (!this.expectPeek(TokenType.CASE)&&!this.expectPeek(TokenType.DEFAULT)) {
+            return null;
+        }
+        if(this.currentTokenIs(TokenType.DEFAULT)){
+            stmt.isDefault = true;
+        }else{
+            this.nextToken();
+        }
+
+
+        if(!stmt.isDefault){
+            stmt.expression = this.parseExpression();
+        }
+
+        if (!this.expectPeek(TokenType.COLON)) {
+            return null;
+        }
+        this.nextToken();
+        if(this.currentTokenIs(TokenType.LBRACE)){
+            stmt.body = this.parseBlockStatement();
+        }else{
+            stmt.body = this.parseStatement();
+        }
+
+        if(this.peekTokenIs(TokenType.BREAK)){
+            this.nextToken();
+            stmt.break = true;
+            this.expectPeek(TokenType.SEMICOLON);
+        }
+        return stmt;
+
+
+
+    }
+
+    parseSwitchStatement() {
+        const stmt = {
+            type: 'SwitchStatement',
+            token: this.currentToken,
+            expression: null,
+            cases: []
+        };
+
+        if (!this.expectPeek(TokenType.LPAREN)) {
+            return null;
+        }
+
+        this.nextToken();
+
+        stmt.expression = this.parseExpression();
+
+        if (!this.expectPeek(TokenType.RPAREN)) {
+            return null;
+        }
+
+        if (!this.expectPeek(TokenType.LBRACE)) {
+            return null;
+        }
+
+        while (!this.peekTokenIs(TokenType.RBRACE) && !this.peekTokenIs(TokenType.EOF)) {
+            const caseStmt = this.parseCaseStatement();
+            if (caseStmt) {
+                stmt.cases.push(caseStmt);
+            }else{
+                return null;
+            }
+        }
+
+        if (!this.expectPeek(TokenType.RBRACE)) {
+            return null;
+        }
+
+        return stmt;
+
+
+
+
     }
 
     parseBreakStatement() {
@@ -134,6 +226,7 @@ class Parser {
     }
 
     parseIfStatement() {
+
         const stmt = {
             type: 'IfStatement',
             token: this.currentToken,
