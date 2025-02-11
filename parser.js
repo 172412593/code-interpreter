@@ -39,13 +39,13 @@ class Parser {
             case TokenType.IF:
                 return this.parseIfStatement();
             case TokenType.FOR:
-                return this.parseForStatement(); 
+                return this.parseForStatement();
             case TokenType.WHILE:
-                return this.parseWhileStatement();       
+                return this.parseWhileStatement();
             case TokenType.PRINT:
                 return this.parsePrintStatement();
             case TokenType.BREAK:
-                return this.parseBreakStatement();    
+                return this.parseBreakStatement();
             default:
                 return this.parseExpressionStatement();
         }
@@ -99,37 +99,37 @@ class Parser {
             increment: null,
             body: null
         };
-    
+
         if (!this.expectPeek(TokenType.LPAREN)) {
             return null;
         }
-    
+
         this.nextToken();
         stmt.init = this.parseStatement();
-        
+
         if (!this.expectCurrent(TokenType.SEMICOLON)) {
             return null;
         }
-    
+
         stmt.condition = this.parseExpression();
-    
+
         if (!this.expectPeek(TokenType.SEMICOLON)) {
             return null;
         }
-    
+
         this.nextToken();
         stmt.increment = this.parseExpression();
-    
+
         if (!this.expectPeek(TokenType.RPAREN)) {
             return null;
         }
-    
+
         if (!this.expectPeek(TokenType.LBRACE)) {
             return null;
         }
-    
+
         stmt.body = this.parseBlockStatement();
-    
+
         return stmt;
     }
 
@@ -354,12 +354,12 @@ class Parser {
             case TokenType.MINUS:
             case TokenType.INCREMENT:
             case TokenType.DECREMENT:
-            case TokenType.NOT:    
+            case TokenType.NOT:
                 leftExp = this.parsePrefixExpression();
                 break;
             case TokenType.LBRACE:
                 leftExp = this.parseObjectLiteral();
-                break;    
+                break;
             default:
                 return null;
         }
@@ -373,17 +373,17 @@ class Parser {
                 case TokenType.GT:
                 case TokenType.LT:
                 case TokenType.LE:
-                case TokenType.GE: 
+                case TokenType.GE:
                 case TokenType.BITWISE_AND:
                 case TokenType.BITWISE_OR:
-                case TokenType.BITWISE_XOR:    
+                case TokenType.BITWISE_XOR:
                 case TokenType.MODULO:
                 case TokenType.SHIFT_LEFT:
                 case TokenType.SHIFT_RIGHT:
                 case TokenType.AND:
                 case TokenType.OR:
                 case TokenType.EQ:
-                case TokenType.NOT_EQ:          
+                case TokenType.NOT_EQ:
                     this.nextToken();
                     leftExp = this.parseInfixExpression(leftExp);
                     break;
@@ -394,7 +394,7 @@ class Parser {
                 case TokenType.LBRACKET:
                     this.nextToken();
                     leftExp = this.parseIndexExpression(leftExp);
-                    break; 
+                    break;
                 case TokenType.ASSIGN:
                     this.nextToken();
                     leftExp = this.parseAssignExpression(leftExp);
@@ -423,20 +423,20 @@ class Parser {
             type: 'ObjectLiteral',
             properties: []
         };
-    
+
         while (!this.peekTokenIs(TokenType.RBRACE)) {
             this.nextToken(); // consume '{' or ','
-    
+
             const key = this.parseExpression();
             if (!this.expectPeek(TokenType.COLON)) {
                 return null;
             }
-    
+
             this.nextToken(); // consume ':'
             const value = this.parseExpression();
-    
+
             object.properties.push({ key, value });
-    
+
             if (!this.peekTokenIs(TokenType.COMMA) && !this.peekTokenIs(TokenType.RBRACE)) {
                 return null;
             }else{
@@ -445,11 +445,11 @@ class Parser {
                 }
             }
         }
-    
+
         if (!this.expectPeek(TokenType.RBRACE)) {
             return null;
         }
-    
+
         return object;
     }
 
@@ -459,9 +459,9 @@ class Parser {
             parameters: [],
             body: null
         };
-    
+
         this.nextToken(); // consume '('
-    
+
         while (!this.currentTokenIs(TokenType.RPAREN)&&!this.peekTokenIs(TokenType.EOF)) {
             expression.parameters.push(this.parseIdentifier());
             if (this.peekTokenIs(TokenType.COMMA)) {
@@ -473,11 +473,11 @@ class Parser {
         if (!this.expectPeek(TokenType.ARROW)) {
             return null;
         }
-    
+
         this.nextToken(); // consume '->'
-    
+
         expression.body = this.parseBlockStatement();
-    
+
         return expression;
     }
 
@@ -488,10 +488,10 @@ class Parser {
             operator: this.currentToken.literal,
             right: null
         };
-    
+
         this.nextToken();
         expression.right = this.parseExpression(4); // 4 is the precedence for BITWISE_NOT
-    
+
         return expression;
     }
 
@@ -517,16 +517,16 @@ class Parser {
         if (left.type !== 'Identifier' && left.type !== 'IndexExpression'&& left.type !== 'PropertyAccessExpression') {
             throw new Error('Left side of assignment must be an identifier or index expression');
         }
-    
+
         const exp = {
             type: 'AssignExpression',
             name: left,
             value: null
         };
-    
+
         this.nextToken();
         exp.value = this.parseExpression();
-    
+
         return exp;
     }
 
@@ -597,13 +597,13 @@ class Parser {
     parseGroupedExpression() {
         this.mark();
         this.nextToken(); // consume '('
-    
+
         const exp = this.parseExpression();
         let groupMatched = true;
         if (!this.expectPeek(TokenType.RPAREN)) {
             groupMatched = false;
         }
-        if(this.peekTokenIs(TokenType.ARROW)||this.peekTokenIs(TokenType.COMMA)) {
+        if(this.peekTokenIs(TokenType.ARROW)||(!groupMatched&&this.peekTokenIs(TokenType.COMMA))) {
             this.reset();
             return this.parseLambdaExpression();
         }
